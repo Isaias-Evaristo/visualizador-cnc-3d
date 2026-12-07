@@ -36,49 +36,41 @@ const luz = new THREE.DirectionalLight("#ffffff", 2);
 luz.position.set(50, 100, 80);
 scene.add(luz);
 
-const grade = new THREE.GridHelper(140, 14, "#475569", "#1e293b");
-scene.add(grade);
-
-const eixos = new THREE.AxesHelper(45);
-scene.add(eixos);
-
-const materialPeca = new THREE.MeshStandardMaterial({
-  color: "#94a3b8",
-  transparent: true,
-  opacity: 0.32,
-});
+scene.add(new THREE.GridHelper(140, 14, "#475569", "#1e293b"));
+scene.add(new THREE.AxesHelper(45));
 
 const peca = new THREE.Mesh(
   new THREE.BoxGeometry(60, 3, 30),
-  materialPeca
+  new THREE.MeshStandardMaterial({
+    color: "#94a3b8",
+    transparent: true,
+    opacity: 0.32,
+  })
 );
 
 peca.position.set(30, -1.5, 15);
 scene.add(peca);
 
-const materialFerramenta = new THREE.MeshStandardMaterial({
-  color: "#f59e0b",
-});
-
 const ferramenta = new THREE.Mesh(
   new THREE.CylinderGeometry(1.8, 1.8, 12, 24),
-  materialFerramenta
+  new THREE.MeshStandardMaterial({ color: "#f59e0b" })
 );
 
 ferramenta.position.set(0, 8, 0);
 scene.add(ferramenta);
 
+let movimentosAtuais = [];
+let linhas3D = [];
 let pontos = [];
-let trajetoria;
-let animando = false;
 let indiceAtual = 0;
+let animando = false;
 
 function analisarCodigo(texto) {
   const resultado = [];
   let atual = { x: 0, y: 5, z: 0 };
 
-  for (const [indice, linhaOriginal] of texto.split(/\r?\n/).entries()) {
-    const linha = linhaOriginal.trim().toUpperCase();
+  for (const [indice, original] of texto.split(/\r?\n/).entries()) {
+    const linha = original.trim().toUpperCase();
 
     if (!linha) continue;
 
@@ -91,16 +83,18 @@ function analisarCodigo(texto) {
     const destino = { ...atual };
 
     for (const eixo of ["X", "Y", "Z"]) {
-      const valor = new RegExp(`${eixo}\\s*([+-]?\\d+(?:\\.\\d+)?)`).exec(
-        linha
-      );
+      const encontrado = new RegExp(
+        `${eixo}\\s*([+-]?\\d+(?:\\.\\d+)?)`
+      ).exec(linha);
 
-      if (valor) {
-        destino[eixo.toLowerCase()] = Number(valor[1]);
+      if (encontrado) {
+        destino[eixo.toLowerCase()] = Number(encontrado[1]);
       }
     }
 
     resultado.push({
+      numero: indice + 1,
+      texto: linha,
       tipo: comando[1],
       inicio: { ...atual },
       fim: { ...destino },
@@ -122,77 +116,106 @@ function corDoMovimento(movimento) {
   return "#38bdf8";
 }
 
+function ponto3D(ponto) {
+  return new THREE.Vector3(ponto.x, ponto.z, ponto.y);
+}
+
 function criarTrajetoria(movimentos) {
-  if (trajetoria) {
-    scene.remove(trajetoria);
+  for (const linha of linhas3D) {
+    scene.remove(linha);
+    linha.geometry.dispose();
+    linha.material.dispose();
   }
 
-  const grupo = new THREE.Group();
+  linhas3D = [];
 
-  for (const movimento of movimentos) {
-    const inicio = new THREE.Vector3(
-      movimento.inicio.x,
-      movimento.inicio.z,
-      movimento.inicio.y
-    );
-
-    const fim = new THREE.Vector3(
-      movimento.fim.x,
-      movimento.fim.z,
-      movimento.fim.y
-    );
-
+  movimentos.forEach((movimento) => {
     const geometria = new THREE.BufferGeometry().setFromPoints([
-      inicio,
-      fim,
+      ponto3D(movimento.inicio),
+      ponto3D(movimento.fim),
     ]);
 
-    const material = new THREE.LineBasicMaterial({
-      color: corDoMovimento(movimento),
-      linewidth: 3,
-    });
+    const linha = new THREE.Line(
+      geometria,
+      new THREE.LineBasicMaterial({
+        color: corDoMovimento(movimento),
+        transparent: true,
+        opacity: 0.85,
+      })
+    );
 
-    grupo.add(new THREE.Line(geometria, material));
+    linhas3D.push(linha);
+    scene.add(linha);
+  });
+}
+
+function criarLista(movimentos) {
+  let lista = document.querySelector("#lista-movimentos");
+
+  if (!lista) {
+    lista = document.createElement("ol");
+    lista.id = "lista-movimentos";
+    lista.className = "lista-movimentos";
+    programa.insertAdjacentElement("afterend", lista);
   }
 
-  trajetoria = grupo;
-  scene.add(trajetoria);
+  lista.innerHTML = "";
+
+  movimentos.forEach((movimento, indice) => {
+    const item = document.createElement("li");
+    const botao = document.createElement("button");
+
+    botao.type = "button";
+    botao.textContent = `${movimento.numero}. ${movimento.texto}`;
+
+    botao.addEventListener("click", () => selecionarMovimento(indice));
+
+    item.appendChild(botao);
+    lista.appendChild(item);
+  });
+}
+
+function selecionarMovimento(indice) {
+  linhas3D.forEach((linha, atual) => {
+    linha.material.opacity = atual === indice ? 1 : 0.18;
+    linha.material.linewidth = atual === indice ? 5 : 1;
+  });
+
+  document.querySelectorAll("#lista-movimentos button").forEach((botao, atual) => {
+    botao.classList.toggle("selecionado", atual === indice);
+  });
+
+  const movimento = movimentosAtuais[indice];
+
+  mensagem.textContent =
+    `Linha ${movimento.numero}: ${movimento.texto} | ` +
+    `de (${movimento.inicio.x}, ${movimento.inicio.y}, ${movimento.inicio.z}) ` +
+    `até (${movimento.fim.x}, ${movimento.fim.y}, ${movimento.fim.z})`;
 }
 
 function atualizarFerramenta() {
   if (!pontos.length) return;
 
   const ponto = pontos[indiceAtual];
-
   ferramenta.position.set(ponto.x, ponto.z + 6, ponto.y);
 }
 
 function visualizar() {
   try {
-    const movimentos = analisarCodigo(programa.value);
-
+    movimentosAtuais = analisarCodigo(programa.value);
     pontos = [];
 
-    for (const movimento of movimentos) {
-      pontos.push({
-        x: movimento.inicio.x,
-        y: movimento.inicio.y,
-        z: movimento.inicio.z,
-      });
+    movimentosAtuais.forEach((movimento) => {
+      pontos.push(movimento.inicio);
+      pontos.push(movimento.fim);
+    });
 
-      pontos.push({
-        x: movimento.fim.x,
-        y: movimento.fim.y,
-        z: movimento.fim.z,
-      });
-    }
-
-    criarTrajetoria(movimentos);
+    criarTrajetoria(movimentosAtuais);
+    criarLista(movimentosAtuais);
 
     indiceAtual = 0;
     atualizarFerramenta();
-
-    mensagem.textContent = "";
+    selecionarMovimento(0);
   } catch (erro) {
     mensagem.textContent = erro.message;
   }
