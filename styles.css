@@ -1,0 +1,129 @@
+:root {
+  font-family: Arial, sans-serif;
+  color: #0f172a;
+  background: #e2e8f0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+.app {
+  width: min(1200px, 94vw);
+  margin: 32px auto;
+}
+
+.topo h1 {
+  margin-bottom: 8px;
+  font-size: 2.2rem;
+}
+
+.topo p {
+  margin-top: 0;
+  color: #475569;
+}
+
+.painel {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.codigo-painel,
+.cena-painel {
+  min-height: 620px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgb(15 23 42 / 10%);
+}
+
+.codigo-painel h2 {
+  margin-top: 0;
+}
+
+#programa {
+  width: 100%;
+  min-height: 300px;
+  padding: 14px;
+  resize: vertical;
+  font-family: Consolas, monospace;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #0f172a;
+  background: #f8fafc;
+  border: 1px solid #94a3b8;
+  border-radius: 10px;
+}
+
+button {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 9px;
+  color: #ffffff;
+  background: #2563eb;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1d4ed8;
+}
+
+#visualizar {
+  width: 100%;
+  margin-top: 14px;
+}
+
+#mensagem {
+  min-height: 28px;
+  margin-top: 14px;
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
+
+#cena {
+  width: 100%;
+  height: 520px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0f172a;
+}
+
+#cena canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.controles {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.controles button {
+  flex: 1;
+}
+
+@media (max-width: 800px) {
+  .painel {
+    grid-template-columns: 1fr;
+  }
+
+  .codigo-painel,
+  .cena-painel {
+    min-height: auto;
+  }
+
+  #cena {
+    height: 420px;
+  }
+}
