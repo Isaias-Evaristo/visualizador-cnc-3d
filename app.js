@@ -63,7 +63,11 @@ let movimentosAtuais = [];
 let linhas3D = [];
 let pontos = [];
 let indiceAtual = 0;
+let progresso = 0;
 let animando = false;
+let ultimoTempo = performance.now();
+
+const velocidade = 0.8;
 
 function analisarCodigo(texto) {
   const resultado = [];
@@ -168,7 +172,9 @@ function criarLista(movimentos) {
     botao.type = "button";
     botao.textContent = `${movimento.numero}. ${movimento.texto}`;
 
-    botao.addEventListener("click", () => selecionarMovimento(indice));
+    botao.addEventListener("click", () => {
+      selecionarMovimento(indice);
+    });
 
     item.appendChild(botao);
     lista.appendChild(item);
@@ -178,12 +184,13 @@ function criarLista(movimentos) {
 function selecionarMovimento(indice) {
   linhas3D.forEach((linha, atual) => {
     linha.material.opacity = atual === indice ? 1 : 0.18;
-    linha.material.linewidth = atual === indice ? 5 : 1;
   });
 
-  document.querySelectorAll("#lista-movimentos button").forEach((botao, atual) => {
-    botao.classList.toggle("selecionado", atual === indice);
-  });
+  document.querySelectorAll("#lista-movimentos button").forEach(
+    (botao, atual) => {
+      botao.classList.toggle("selecionado", atual === indice);
+    }
+  );
 
   const movimento = movimentosAtuais[indice];
 
@@ -194,10 +201,18 @@ function selecionarMovimento(indice) {
 }
 
 function atualizarFerramenta() {
-  if (!pontos.length) return;
+  if (pontos.length < 2) return;
 
-  const ponto = pontos[indiceAtual];
-  ferramenta.position.set(ponto.x, ponto.z + 6, ponto.y);
+  const inicio = pontos[indiceAtual];
+  const fim = pontos[indiceAtual + 1] || pontos[0];
+
+  const atual = {
+    x: inicio.x + (fim.x - inicio.x) * progresso,
+    y: inicio.y + (fim.y - inicio.y) * progresso,
+    z: inicio.z + (fim.z - inicio.z) * progresso,
+  };
+
+  ferramenta.position.set(atual.x, atual.z + 6, atual.y);
 }
 
 function visualizar() {
@@ -214,6 +229,7 @@ function visualizar() {
     criarLista(movimentosAtuais);
 
     indiceAtual = 0;
+    progresso = 0;
     atualizarFerramenta();
     selecionarMovimento(0);
   } catch (erro) {
@@ -221,11 +237,24 @@ function visualizar() {
   }
 }
 
-function animar() {
+function animar(tempoAtual) {
   requestAnimationFrame(animar);
 
-  if (animando && pontos.length) {
-    indiceAtual = (indiceAtual + 1) % pontos.length;
+  const delta = Math.min((tempoAtual - ultimoTempo) / 1000, 0.05);
+  ultimoTempo = tempoAtual;
+
+  if (animando && pontos.length > 1) {
+    progresso += delta * velocidade;
+
+    if (progresso >= 1) {
+      progresso = 0;
+      indiceAtual++;
+
+      if (indiceAtual >= pontos.length - 1) {
+        indiceAtual = 0;
+      }
+    }
+
     atualizarFerramenta();
   }
 
@@ -252,10 +281,11 @@ pausar.addEventListener("click", () => {
 reiniciar.addEventListener("click", () => {
   animando = false;
   indiceAtual = 0;
+  progresso = 0;
   atualizarFerramenta();
 });
 
 window.addEventListener("resize", redimensionar);
 
 visualizar();
-animar();
+animar(performance.now());
