@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visualizador CNC 3D</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+
+<body>
+  <main class="app">
+    <header class="topo">
+      <h1>Visualizador CNC 3D</h1>
+      <p>Simulação tridimensional de trajetórias em código G.</p>
+    </header>
+
+    <section class="painel">
+      <aside class="codigo-painel">
+        <h2>Código G</h2>
+
+        <textarea id="programa" spellcheck="false">G0 X0 Y0 Z5
+G1 X60 Y0 Z0
+G1 X60 Y30 Z-2
+G1 X0 Y30 Z-2
+G1 X0 Y0 Z-2
+G0 X0 Y0 Z5</textarea>
+
+        <button id="visualizar" type="button">
+          Visualizar trajetória
+        </button>
+
+        <div id="mensagem" role="status"></div>
+      </aside>
+
+      <section class="cena-painel">
+        <div id="cena" aria-label="Cena 3D da trajetória CNC"></div>
+
+        <div class="controles">
+          <button id="iniciar" type="button">Iniciar</button>
+          <button id="pausar" type="button">Pausar</button>
+          <button id="reiniciar" type="button">Reiniciar</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
